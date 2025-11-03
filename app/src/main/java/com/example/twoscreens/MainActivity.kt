@@ -1,102 +1,60 @@
 package com.example.twoscreens
 
+import android.content.Intent
 import android.os.Bundle
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.Column
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.example.twoscreens.data.Persona
-import com.example.twoscreens.ui.PersonaItem
+import com.example.twoscreens.data.ThemePreferenceManager
+import com.example.twoscreens.ui.theme.AppTheme
+import com.example.twoscreens.ui.SettingsActivity
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
+    private lateinit var themeManager: ThemePreferenceManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        themeManager = ThemePreferenceManager(applicationContext)
+
         setContent {
-            Surface(color = MaterialTheme.colorScheme.background) {
-                ListaPersonas()
-            }
-        }
-    }
-}
+            // El Flow de DataStore reactiva la recomposición al cambiar
+            val isDark by themeManager.isDarkMode.collectAsState(initial = false)
 
-@Composable
-fun ListaPersonas() {
-    val personas = remember { mutableStateListOf<Persona>() }
-    val context = LocalContext.current
-
-    // Inicializa con 2 personas predefinidas
-    LaunchedEffect(Unit) {
-        if (personas.isEmpty()) {
-            personas.addAll(
-                listOf(
-                    Persona(
-                        cui = "20250001",
-                        nombre = "Luis",
-                        apellido = "Yana",
-                        avatarResId = getAvatarResource(context, 1)
-                    ),
-                    Persona(
-                        cui = "20250002",
-                        nombre = "Yasmin",
-                        apellido = "Chani",
-                        avatarResId = getAvatarResource(context, 2)
-                    )
-                )
-            )
-
-            // luego genera automáticamente las demás (del 3 al 20)
-            for (index in 2 until 20) {
-                personas.add(
-                    Persona(
-                        cui = "202500${index + 1}",
-                        nombre = "Nombre ${index + 1}",
-                        apellido = "Apellido ${index + 1}",
-                        avatarResId = getAvatarResource(context, index + 1)
-                    )
-                )
+            AppTheme(useDarkTheme = isDark) {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    PantallaPrincipal()
+                }
             }
         }
     }
 
-    Column()
-    {
-        Button(
-            onClick = {
-                val nuevoIndex = personas.size + 1
-                personas.add(
-                    Persona(
-                        cui = "202500${nuevoIndex}",
-                        nombre = "Nombre ${nuevoIndex}",
-                        apellido = "Apellido ${nuevoIndex}",
-                        avatarResId = getAvatarResource(context, nuevoIndex)
-                    )
-                )
-            },
+
+    @Composable
+    fun PantallaPrincipal() {
+        val context = LocalContext.current
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp)
+                .fillMaxSize()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
-            Text("Agregar persona")
-        }
-
-        LazyColumn {
-            items(personas) { persona ->
-                PersonaItem(persona)
+            Text("Pantalla Principal")
+            Spacer(modifier = Modifier.height(20.dp))
+            Button(onClick = {
+                context.startActivity(Intent(context, SettingsActivity::class.java))
+            }) {
+                Text("Ir a Configuración")
             }
         }
     }
-}
-
-
-fun getAvatarResource(context: android.content.Context, index: Int): Int {
-    val resourceName = "avatar$index"
-    val resId = context.resources.getIdentifier(resourceName, "drawable", context.packageName)
-    return if (resId != 0) resId else R.drawable.default_avatar
 }
